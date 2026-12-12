@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f2e9">
+    <meta name="description" content="Rosewood is a little art shop for prints and original pieces made to bring warmth home.">
+    <title>Rosewood — art for the everyday</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="announcement">A little art goes a long way <span aria-hidden="true">✳</span> Made with care, for your walls</div>
+    <header class="site-header">
+      <a class="wordmark" href="#" aria-label="Rosewood home">rosewood<span>.</span></a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#shop">Shop all</a>
+        <a href="#story">Our little studio</a>
+      </nav>
+      <button class="cart-trigger" id="cart-open" type="button" aria-label="Open shopping bag">
+        Bag <span class="cart-count" id="cart-count">0</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="sparkle" aria-hidden="true">✳</span> Art to make a place feel yours</p>
+          <h1>Find a little<br>room for <em>wonder.</em></h1>
+          <p class="hero-intro">Small-batch prints and original art, made slowly and meant to be lived with.</p>
+          <a class="button button-dark" href="#shop">Explore the collection <span aria-hidden="true">↘</span></a>
+          <div class="hero-note"><span class="note-dash"></span> Thoughtfully made. Happily sent.</div>
+        </div>
+        <div class="hero-art">
+          <div class="hero-sun"></div>
+          <div class="hero-print">
+            <div class="print-sky"></div>
+            <div class="print-sun"></div>
+            <div class="print-hill hill-back"></div>
+            <div class="print-hill hill-front"></div>
+            <div class="print-stem stem-one"></div>
+            <div class="print-stem stem-two"></div>
+            <div class="print-flower flower-one"></div>
+            <div class="print-flower flower-two"></div>
+          </div>
+          <span class="art-caption">a quiet kind of sunday · no. 04</span>
+          <span class="hero-sticker">made for<br>slow days</span>
+        </div>
+      </section>
+
+      <section class="shop-section" id="shop">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The collection</p>
+            <h2>Art that feels like <em>home.</em></h2>
+          </div>
+          <p class="section-aside">Starter collection preview — swap in your own art, prices, and details before opening your shop.</p>
+        </div>
+        <div class="shop-toolbar">
+          <div class="filters" role="group" aria-label="Filter art by type">
+            <button class="filter is-active" data-filter="all" type="button" aria-pressed="true">Everything <span>06</span></button>
+            <button class="filter" data-filter="print" type="button" aria-pressed="false">Art prints</button>
+            <button class="filter" data-filter="original" type="button" aria-pressed="false">Originals</button>
+          </div>
+          <p class="results-count" id="results-count">6 pieces</p>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="studio-section" id="story">
+        <div class="studio-art" aria-hidden="true">
+          <div class="studio-sun"></div><div class="studio-vase"></div>
+          <div class="studio-leaf leaf-a"></div><div class="studio-leaf leaf-b"></div>
+          <div class="studio-table"></div>
+        </div>
+        <div class="studio-copy">
+          <p class="eyebrow">A note from the studio</p>
+          <h2>Made by hand.<br>Meant to <em>stay.</em></h2>
+          <p>Rosewood is a small art shop for curious hearts and lived-in spaces. Each piece begins with a sketch, a color, or a moment worth keeping close.</p>
+          <p>Every order is packed with care. Thanks for being here and making room for independent art.</p>
+          <a class="text-link" href="#shop">Meet the collection <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="closing-note">
+        <span aria-hidden="true">✳</span>
+        <p>For the corners you call yours.</p>
+        <span aria-hidden="true">✳</span>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="wordmark" href="#">rosewood<span>.</span></a>
+      <p>Art made with a little more heart.</p>
+      <a href="#shop">Back to the good stuff ↑</a>
+      <small>© <span id="year"></span> Rosewood Studio</small>
+    </footer>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
+      <div class="drawer-header">
+        <div><p class="eyebrow">Your little collection</p><h2 id="cart-title">Shopping bag <span id="drawer-count">(0)</span></h2></div>
+        <button class="icon-button" id="cart-close" type="button" aria-label="Close shopping bag">×</button>
+      </div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="cart-empty" id="cart-empty">
+        <span aria-hidden="true">✳</span><p>Your bag is taking a quiet moment.</p>
+        <a class="text-link" href="#shop" id="keep-browsing">Find something lovely <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="drawer-footer" id="drawer-footer" hidden>
+        <div class="subtotal"><span>Subtotal</span><strong id="cart-subtotal">$0.00</strong></div>
+        <p class="shipping-note">Set up shipping and any applicable tax with your payment provider.</p>
+        <button class="button button-dark checkout-button" id="checkout-button" type="button">Continue to checkout <span aria-hidden="true">↗</span></button>
+        <p class="payment-note" id="payment-note">Secure checkout opens with the artist's payment provider.</p>
+      </div>
+    </aside>
+  </body>
+</html>
