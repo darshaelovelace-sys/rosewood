@@ -7,10 +7,9 @@ account or payment link included by default.
 
 ## Launch the site
 
-1. In the repository, open **Settings → Pages** and set the source to **GitHub
-   Actions**.
-2. Push to `main`. The workflow in `.github/workflows/pages.yml` publishes the
-   site. GitHub will show its address under **Settings → Pages**.
+1. Push to `main`. The workflow in `.github/workflows/pages.yml` enables GitHub
+   Pages and publishes the site. GitHub will show its address under
+   **Settings → Pages**.
 
 ## Add your art and payment links
 
