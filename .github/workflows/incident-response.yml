@@ -1,0 +1,79 @@
+name: Incident Response
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Containment mode"
+        required: true
+        default: "dry-run"
+        type: choice
+        options:
+          - dry-run
+          - execute
+
+permissions:
+  contents: read
+
+jobs:
+  incident-response:
+    runs-on: ubuntu-latest
+    environment: incident-response
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Record incident response
+        id: record
+        shell: bash
+        run: |
+          mkdir -p ir-logs
+          printf 'run_id=%s\nmode=%s\nstarted_at=%s\n' \
+            "${{ github.run_id }}" \
+            "${{ inputs.mode }}" \
+            "$(date -u +%FT%TZ)" > ir-logs/incident-response.log
+
+      - name: Execute edge lockdown
+        shell: bash
+        env:
+          CDN_PROVIDER: ${{ vars.CDN_PROVIDER }}
+          CDN_ZONE_ID: ${{ secrets.CDN_ZONE_ID }}
+          CDN_API_TOKEN: ${{ secrets.CDN_API_TOKEN }}
+          EDGE_KEYS_FILE: ${{ vars.EDGE_KEYS_FILE }}
+          WEBHOOK_API_BASE: ${{ secrets.WEBHOOK_API_BASE }}
+          WEBHOOK_API_TOKEN: ${{ secrets.WEBHOOK_API_TOKEN }}
+        run: |
+          args=""
+          if [ "${{ inputs.mode }}" = "execute" ]; then
+            args="--execute"
+          fi
+          ./ir-edge-lockdown.sh $args 2>&1 | tee -a ir-logs/edge-lockdown.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Rotate OAuth and API credentials
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.mode == 'dry-run' && 'true' || 'false' }}
+          OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          OAUTH_ADMIN_TOKEN: ${{ secrets.OAUTH_ADMIN_TOKEN }}
+          OAUTH_ROTATE_URL: ${{ vars.OAUTH_ROTATE_URL }}
+        run: |
+          ./oauth_api_ir_rotate.sh 2>&1 | tee -a ir-logs/oauth-api-rotation.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Finalize incident log
+        if: always()
+        shell: bash
+        run: |
+          printf 'finished_at=%s\nstatus=%s\n' \
+            "$(date -u +%FT%TZ)" \
+            "${{ job.status }}" >> ir-logs/incident-response.log
+
+      - name: Upload incident response logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ir-logs-${{ github.run_id }}
+          path: ir-logs/
+          if-no-files-found: warn
