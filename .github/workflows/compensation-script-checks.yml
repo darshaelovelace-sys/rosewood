@@ -39,7 +39,7 @@ jobs:
           node-version: 22
 
       - name: Test compensation digest edge cases
-        run: node --test scripts/compensation_digest.test.mjs
+        run: node --test scripts/compensation_digest.test.mjs backend/test/*.test.mjs
 
       - name: Install PostgreSQL client
         run: |

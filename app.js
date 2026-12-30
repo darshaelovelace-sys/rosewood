@@ -1,13 +1,14 @@
 const products = [
-  { id: "sunday-light", name: "Sunday Light", type: "print", label: "Art print", price: 28, size: "8 × 10 in · archival print", art: "sunrise", paymentUrl: "" },
-  { id: "little-bloom", name: "A Little Bloom", type: "print", label: "Art print", price: 24, size: "8 × 10 in · archival print", art: "bloom", paymentUrl: "" },
-  { id: "somewhere-home", name: "Somewhere, Home", type: "original", label: "One of a kind", price: 145, size: "9 × 12 in · original painting", art: "house", paymentUrl: "" },
-  { id: "blue-hour", name: "Blue Hour", type: "print", label: "Art print", price: 32, size: "11 × 14 in · archival print", art: "sea", paymentUrl: "" },
-  { id: "still-life", name: "Still Life No. 2", type: "original", label: "One of a kind", price: 180, size: "10 × 12 in · original painting", art: "vase", paymentUrl: "" },
-  { id: "wild-meadow", name: "Wild Meadow", type: "print", label: "Art print", price: 26, size: "8 × 10 in · archival print", art: "meadow", paymentUrl: "" },
+  { id: "sunday-light", name: "Sunday Light", type: "print", label: "Art print", price: 28, size: "8 × 10 in · archival print", art: "sunrise" },
+  { id: "little-bloom", name: "A Little Bloom", type: "print", label: "Art print", price: 24, size: "8 × 10 in · archival print", art: "bloom" },
+  { id: "somewhere-home", name: "Somewhere, Home", type: "original", label: "One of a kind", price: 145, size: "9 × 12 in · original painting", art: "house" },
+  { id: "blue-hour", name: "Blue Hour", type: "print", label: "Art print", price: 32, size: "11 × 14 in · archival print", art: "sea" },
+  { id: "still-life", name: "Still Life No. 2", type: "original", label: "One of a kind", price: 180, size: "10 × 12 in · original painting", art: "vase" },
+  { id: "wild-meadow", name: "Wild Meadow", type: "print", label: "Art print", price: 26, size: "8 × 10 in · archival print", art: "meadow" },
 ];
 
 const storageKey = "rosewood-cart";
+const checkoutApiUrl = "";
 const grid = document.querySelector("#product-grid");
 const cartDrawer = document.querySelector("#cart-drawer");
 const backdrop = document.querySelector("#drawer-backdrop");
@@ -19,6 +20,7 @@ const drawerFooter = document.querySelector("#drawer-footer");
 const checkoutButton = document.querySelector("#checkout-button");
 const paymentNote = document.querySelector("#payment-note");
 let cart = loadCart();
+let checkoutRequestKey = "";
 
 function loadCart() {
   try {
@@ -53,6 +55,7 @@ function renderProducts(filter = "all") {
 }
 
 function saveCart() {
+  checkoutRequestKey = "";
   localStorage.setItem(storageKey, JSON.stringify(cart));
   renderCart();
 }
@@ -99,12 +102,11 @@ function renderCart() {
     `;
   }).join("");
   document.querySelector("#cart-subtotal").textContent = formatPrice(subtotal);
-  const hasPaymentLinks = cart.length === 1 && cart[0].quantity === 1 &&
-    Boolean(products.find((item) => item.id === cart[0].id).paymentUrl);
-  checkoutButton.disabled = !hasPaymentLinks;
-  paymentNote.textContent = hasPaymentLinks
-    ? "You'll continue to the artist's secure payment page."
-    : "Checkout links are not connected for this order. Add payment links in app.js; one-item links only support one at a time.";
+  const canCheckout = cart.length > 0 && Boolean(checkoutApiUrl);
+  checkoutButton.disabled = !canCheckout;
+  paymentNote.textContent = canCheckout
+    ? "Secure checkout will transfer paid orders to the artist."
+    : "Secure checkout is not connected yet. Configure the Stripe Connect checkout URL after deployment.";
 }
 
 function openCart() {
@@ -150,10 +152,35 @@ document.querySelector("#keep-browsing").addEventListener("click", closeCart);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && cartDrawer.classList.contains("is-open")) closeCart();
 });
-checkoutButton.addEventListener("click", () => {
-  if (cart.length !== 1 || cart[0].quantity !== 1) return;
-  const product = products.find((item) => item.id === cart[0].id);
-  if (product?.paymentUrl) window.location.assign(product.paymentUrl);
+checkoutButton.addEventListener("click", async () => {
+  if (!checkoutApiUrl || cart.length === 0 || checkoutButton.disabled) return;
+  checkoutButton.disabled = true;
+  paymentNote.textContent = "Opening secure checkout…";
+  checkoutRequestKey ||= crypto.randomUUID();
+
+  try {
+    const response = await fetch(checkoutApiUrl, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "idempotency-key": checkoutRequestKey,
+      },
+      body: JSON.stringify({ items: cart }),
+    });
+    const result = await response.json();
+    if (!response.ok || typeof result.url !== "string") {
+      throw new Error("Checkout could not be created");
+    }
+
+    const checkoutUrl = new URL(result.url);
+    if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com") {
+      throw new Error("Checkout returned an invalid provider URL");
+    }
+    window.location.assign(checkoutUrl.href);
+  } catch {
+    checkoutButton.disabled = false;
+    paymentNote.textContent = "Checkout could not be opened. Please try again.";
+  }
 });
 document.querySelector("#year").textContent = new Date().getFullYear();
 

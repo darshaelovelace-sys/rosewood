@@ -1,0 +1,121 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Rosewood Stripe Connect checkout and manually approved PayPal compensation payouts.
+
+Parameters:
+  StripeSecretKey:
+    Type: String
+    NoEcho: true
+    MinLength: 10
+    Description: Stripe restricted or secret API key; never commit this value.
+  StripeConnectAccountId:
+    Type: String
+    AllowedPattern: "^acct_[A-Za-z0-9]+$"
+    Description: Connected artist account that receives paid order transfers.
+  PayPalClientId:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: PayPal Payouts application client ID.
+  PayPalClientSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: PayPal Payouts application secret; never commit this value.
+  PayPalMode:
+    Type: String
+    Default: sandbox
+    AllowedValues:
+      - sandbox
+      - live
+  CheckoutEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "false"
+      - "true"
+    Description: Keep false until Stripe Connect, shipping, and return URLs are verified.
+  PayoutsEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "false"
+      - "true"
+    Description: Keep false until PayPal sandbox tests and the approver role are configured.
+  SiteOrigin:
+    Type: String
+    Default: https://darshaelovelace-sys.github.io
+    Description: Exact browser origin used for checkout CORS.
+  SiteBaseUrl:
+    Type: String
+    Default: https://darshaelovelace-sys.github.io/rosewood
+    Description: Public site URL used for checkout success and cancel redirects.
+  ShippingCountries:
+    Type: String
+    AllowedPattern: "^[A-Z]{2}(,[A-Z]{2})*$"
+    Description: Comma-separated ISO 3166-1 alpha-2 countries the shop can ship to.
+
+Resources:
+  CheckoutHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref SiteOrigin
+        AllowMethods:
+          - POST
+        AllowHeaders:
+          - content-type
+          - idempotency-key
+        MaxAge: 300
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 2
+
+  StripeCheckoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: stripe-checkout.handler
+      Runtime: nodejs22.x
+      Timeout: 20
+      MemorySize: 256
+      Environment:
+        Variables:
+          CHECKOUT_ENABLED: !Ref CheckoutEnabled
+          SITE_ORIGIN: !Ref SiteOrigin
+          SITE_BASE_URL: !Ref SiteBaseUrl
+          SHIPPING_COUNTRIES: !Ref ShippingCountries
+          STRIPE_SECRET_KEY: !Ref StripeSecretKey
+          STRIPE_CONNECT_ACCOUNT_ID: !Ref StripeConnectAccountId
+      Events:
+        CheckoutSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CheckoutHttpApi
+            Path: /checkout/session
+            Method: POST
+
+  PayPalCompensationPayoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: paypal-compensation-payout.handler
+      Runtime: nodejs22.x
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          PAYOUTS_ENABLED: !Ref PayoutsEnabled
+          PAYPAL_MODE: !Ref PayPalMode
+          PAYPAL_CLIENT_ID: !Ref PayPalClientId
+          PAYPAL_CLIENT_SECRET: !Ref PayPalClientSecret
+
+Outputs:
+  StripeCheckoutUrl:
+    Description: Set checkoutApiUrl in app.js to this endpoint after verifying the stack.
+    Value: !Sub "${CheckoutHttpApi.ApiEndpoint}/checkout/session"
+  PayPalCompensationPayoutFunctionArn:
+    Description: Restrict lambda:InvokeFunction access to designated human approvers.
+    Value: !GetAtt PayPalCompensationPayoutFunction.Arn
