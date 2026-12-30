@@ -30,11 +30,10 @@ fi
 provider="${CDN_PROVIDER:-cloudflare}"
 case "$provider" in
   cloudflare)
-    require CDN_ZONE_ID
-    require CDN_API_TOKEN
-
-    log "Cloudflare purge for zone ${CDN_ZONE_ID}"
     if [[ "$execute" == true ]]; then
+      require CDN_ZONE_ID
+      require CDN_API_TOKEN
+      log "Cloudflare purge for zone ${CDN_ZONE_ID}"
       curl --fail-with-body --silent --show-error \
         --request POST \
         --header "Authorization: Bearer ${CDN_API_TOKEN}" \
@@ -42,6 +41,10 @@ case "$provider" in
         --data '{"purge_everything":true}' \
         "https://api.cloudflare.com/client/v4/zones/${CDN_ZONE_ID}/purge_cache"
       echo
+    elif [[ -n "${CDN_ZONE_ID:-}" ]]; then
+      log "Cloudflare purge planned for zone ${CDN_ZONE_ID}; no request sent."
+    else
+      log "Cloudflare purge not configured; CDN_ZONE_ID is unset."
     fi
     ;;
   *)
@@ -60,9 +63,9 @@ if [[ -n "${EDGE_KEYS_FILE:-}" && -f "$EDGE_KEYS_FILE" ]]; then
 fi
 
 if [[ -n "${WEBHOOK_API_BASE:-}" ]]; then
-  require WEBHOOK_API_TOKEN
-  log "Webhook revocation endpoint: ${WEBHOOK_API_BASE%/}/revoke"
   if [[ "$execute" == true ]]; then
+    require WEBHOOK_API_TOKEN
+    log "Webhook revocation endpoint: ${WEBHOOK_API_BASE%/}/revoke"
     curl --fail-with-body --silent --show-error \
       --request POST \
       --header "Authorization: Bearer ${WEBHOOK_API_TOKEN}" \
@@ -70,7 +73,11 @@ if [[ -n "${WEBHOOK_API_BASE:-}" ]]; then
       --data '{"reason":"incident-response","revoke_all":true}' \
       "${WEBHOOK_API_BASE%/}/revoke"
     echo
+  else
+    log "Webhook revocation planned for ${WEBHOOK_API_BASE%/}/revoke; no request sent."
   fi
+elif [[ "$execute" == false ]]; then
+  log "Webhook revocation not configured; WEBHOOK_API_BASE is unset."
 fi
 
 log "Edge lockdown step completed."

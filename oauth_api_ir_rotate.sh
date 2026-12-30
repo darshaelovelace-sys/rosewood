@@ -17,9 +17,11 @@ require() {
 case "$dry_run" in
   true|TRUE|True|1)
     log "Dry-run mode; no credential changes will be made."
-    require OAUTH_CLIENT_ID
-    require OAUTH_ADMIN_TOKEN
-    log "OAuth client ${OAUTH_CLIENT_ID}: rotation request planned."
+    if [[ -n "${OAUTH_CLIENT_ID:-}" ]]; then
+      log "OAuth credential rotation planned for the configured client; no request sent."
+    else
+      log "OAuth credential rotation not configured; OAUTH_CLIENT_ID is unset."
+    fi
     ;;
   false|FALSE|False|0)
     log "Execute mode; initiating credential rotation."
