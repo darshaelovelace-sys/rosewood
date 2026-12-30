@@ -1,0 +1,82 @@
+name: Compensation Script Checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: compensation_digest_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d compensation_digest_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: compensation_digest_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test compensation digest edge cases
+        run: node --test scripts/compensation_digest.test.mjs
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client
+
+      - name: Set up SQL fixtures
+        id: fixture_setup
+        run: psql --set ON_ERROR_STOP=1 --file sql/fixtures/compensation_digest_edge_cases.sql
+
+      - name: Assert SQL edge cases
+        id: assertions
+        if: steps.fixture_setup.outcome == 'success'
+        run: psql --set ON_ERROR_STOP=1 --file sql/fixtures/compensation_digest_edge_cases_assert.sql
+
+      - name: Tear down SQL fixtures
+        id: teardown
+        if: always()
+        run: psql --set ON_ERROR_STOP=1 --file sql/fixtures/compensation_digest_edge_cases_teardown.sql
+
+      - name: Verify SQL fixture teardown
+        id: teardown_verify
+        if: always()
+        run: psql --set ON_ERROR_STOP=1 --file sql/fixtures/compensation_digest_edge_cases_verify.sql
+
+      - name: Gate job on checks and teardown
+        if: always()
+        env:
+          SETUP_OUTCOME: ${{ steps.fixture_setup.outcome }}
+          ASSERTION_OUTCOME: ${{ steps.assertions.outcome }}
+          TEARDOWN_OUTCOME: ${{ steps.teardown.outcome }}
+          VERIFY_OUTCOME: ${{ steps.teardown_verify.outcome }}
+        run: |
+          if [[ "$SETUP_OUTCOME" != "success" \
+            || "$ASSERTION_OUTCOME" != "success" \
+            || "$TEARDOWN_OUTCOME" != "success" \
+            || "$VERIFY_OUTCOME" != "success" ]]; then
+            echo "SQL fixture setup, assertions, or teardown failed." >&2
+            exit 1
+          fi

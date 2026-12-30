@@ -27,3 +27,24 @@ account or payment link included by default.
 The included catalog is sample content, not your original art. Replace it
 before taking orders. This static site does not collect shipping addresses,
 calculate tax, or process payments itself.
+
+## Compensation digest utility
+
+The standalone `scripts/compensation_digest.mjs` utility produces a stable
+SHA-256 integrity digest for a JSON array of compensation records. Each record
+must contain `employee_id`, `period` (`YYYY-MM`), `currency` (three uppercase
+letters), and `amount_minor` (a safe integer in the currency's minor unit).
+Zero and negative amounts and duplicate records are preserved; input order does
+not affect the digest. The output contains only the digest and record count.
+
+Pass a JSON filename or `-` to read standard input:
+
+```sh
+node scripts/compensation_digest.mjs compensation.json
+cat compensation.json | node scripts/compensation_digest.mjs -
+```
+
+The digest is an integrity checksum, not anonymization: do not publish digests
+of low-entropy or sensitive compensation data. The compensation workflow checks
+the utility and runs SQL fixtures only against a dedicated
+`compensation_digest_test` database.
