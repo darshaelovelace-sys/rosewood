@@ -34,6 +34,17 @@ jobs:
             "${{ inputs.mode }}" \
             "$(date -u +%FT%TZ)" > ir-logs/incident-response.log
 
+      - name: Verify lockdown dry-run without optional configuration
+        shell: bash
+        env:
+          CDN_PROVIDER: cloudflare
+          CDN_ZONE_ID: ""
+          CDN_API_TOKEN: ""
+          EDGE_KEYS_FILE: ""
+          WEBHOOK_API_BASE: ""
+          WEBHOOK_API_TOKEN: ""
+        run: ./ir-edge-lockdown.sh
+
       - name: Execute edge lockdown
         shell: bash
         env:
